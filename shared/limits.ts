@@ -1,0 +1,20 @@
+// Limits shared by the browser (for form hints) and the server (for enforcement).
+export const LIMITS = {
+  nameMax: 40,
+  roleMax: 40,
+  titleMax: 80,
+  requestMin: 20,
+  requestMax: 1500,
+  answerMax: 2000,
+  optionMin: 5,
+  optionMax: 400,
+  participantsMax: 8,
+  optionsPerDisagreementMax: 6,
+  questionsMin: 4,
+  questionsMax: 7,
+  disagreementsMax: 6,
+  roomsPerHourPerVisitor: 12,
+  aiRunsPerRoom: 14,
+  roomTtlDays: 7,
+  busyTimeoutSeconds: 90,
+} as const;

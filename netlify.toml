@@ -15,10 +15,16 @@
   targetPort = 5173
   framework = "#custom"
 
-# Pretty API URLs: /api/health -> /.netlify/functions/health
+# API routing. Order matters: the first matching rule wins.
+# /api/health keeps its own small function; everything else goes to the main API function.
+[[redirects]]
+  from = "/api/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
 [[redirects]]
   from = "/api/*"
-  to = "/.netlify/functions/:splat"
+  to = "/.netlify/functions/api"
   status = 200
 
 # Single-page app fallback so deep links (like /r/ABCD) load the app.

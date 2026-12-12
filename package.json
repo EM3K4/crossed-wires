@@ -5,25 +5,30 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
-    "netlify:dev": "netlify dev"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
+    "netlify:dev": "netlify dev",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
     "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@netlify/database": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@netlify/functions": "^7.0.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "netlify-cli": "^27.29.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vite": "^8.4.2"
   }

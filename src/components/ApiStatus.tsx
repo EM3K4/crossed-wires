@@ -73,7 +73,7 @@ export default function ApiStatus() {
       : { tone: "warn", text: "Not detected yet. Needs one production deploy." };
     databaseRow = status.health.runtime.database
       ? { tone: "ok", text: "Connection setting detected" }
-      : { tone: "warn", text: "Not set up yet. Added in the next build step." };
+      : { tone: "warn", text: "Not detected. Check that the migration deployed." };
   } else if (status.state === "offline") {
     functionsRow = { tone: "bad", text: status.reason };
     gatewayRow = { tone: "idle", text: "Unknown" };
