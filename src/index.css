@@ -1,0 +1,60 @@
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/source-sans-3";
+@import "tailwindcss";
+
+/* Design tokens. Two wire colours (blue and red) on cool paper, with navy ink. */
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Source Sans 3 Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f3f5f7;
+  --color-ink: #101a2e;
+  --color-ink-soft: #46536b;
+  --color-rule: #c9d1db;
+  --color-wire-blue: #2456f5;
+  --color-wire-red: #e5412d;
+}
+
+:root {
+  color-scheme: light;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-wire-blue);
+  outline-offset: 3px;
+}
+
+/* The one animated moment: the two wires draw themselves, then the label appears. */
+.wire {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.3s ease-out 0.2s forwards;
+}
+
+.pop {
+  opacity: 0;
+  animation: fade-in 0.4s ease-out 1.3s forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .pop {
+    animation: none;
+    opacity: 1;
+  }
+}

@@ -1,0 +1,28 @@
+# Netlify build and runtime settings for Crossed Wires.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Local development: `npm run netlify:dev` starts Vite and puts the
+# Netlify Functions (and later AI Gateway + Database) in front of it.
+[dev]
+  command = "npm run dev"
+  targetPort = 5173
+  framework = "#custom"
+
+# Pretty API URLs: /api/health -> /.netlify/functions/health
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+# Single-page app fallback so deep links (like /r/ABCD) load the app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
