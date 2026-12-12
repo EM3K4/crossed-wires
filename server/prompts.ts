@@ -42,15 +42,52 @@ function asTextList(v: unknown, label: string, min: number, max: number, maxLen:
 
 const alias = (v: unknown): string => String(v ?? "").trim().toUpperCase();
 
-/** Finds the JSON object in a model reply, tolerating code fences and surrounding prose. */
+/**
+ * Model replies occasionally omit commas between adjacent JSON values. Repair that
+ * narrow syntax error outside quoted strings, then keep JSON.parse and the domain
+ * validators as the authority for whether the response is acceptable.
+ */
+function addMissingJsonCommas(input: string): string {
+  let output = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    output += char;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') { inString = true; continue; }
+    if (char === "}" || char === "]" || char === '"') {
+      let next = i + 1;
+      while (next < input.length && /\\s/.test(input[next])) next++;
+      const nextChar = input[next];
+      if (next > i + 1 && nextChar && /[\\{\\[\\"\\-0-9tfn]/.test(nextChar)) {
+        output += input.slice(i + 1, next) + ",";
+        i = next - 1;
+      }
+    }
+  }
+  return output;
+}
+
+/** Finds JSON in a model reply, tolerating code fences and surrounding prose. */
 export function parseModelJson(text: string): unknown {
   const trimmed = text.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const fenced = trimmed.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);
   const candidate = fenced ? fenced[1] : trimmed;
   const start = candidate.indexOf("{");
   const end = candidate.lastIndexOf("}");
   if (start === -1 || end <= start) throw new Error("The reply did not contain a JSON object");
-  return JSON.parse(candidate.slice(start, end + 1));
+  const json = candidate.slice(start, end + 1);
+  try { return JSON.parse(json); }
+  catch (originalError) {
+    try { return JSON.parse(addMissingJsonCommas(json)); }
+    catch { throw originalError; }
+  }
 }
 
 const UNTRUSTED =
