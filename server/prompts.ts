@@ -42,7 +42,50 @@ function asTextList(v: unknown, label: string, min: number, max: number, maxLen:
 
 const alias = (v: unknown): string => String(v ?? "").trim().toUpperCase();
 
-/** Finds the JSON object in a model reply, tolerating code fences and surrounding prose. */
+/**
+ * Repair a missing comma between adjacent JSON values without changing quoted text.
+ * This is deliberately narrow: strict parsing and schema validation still follow.
+ */
+function addMissingJsonCommas(input: string): string {
+  let output = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (inString) {
+      output += char;
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') {
+        inString = false;
+        let next = i + 1;
+        while (next < input.length && /\s/.test(input[next])) next++;
+        // A quote followed by a colon is an object key, not a completed value.
+        let afterNext = next + 1;
+        while (afterNext < input.length && /\s/.test(input[afterNext])) afterNext++;
+        const isNextKey = input[next] === '"' && input[afterNext] === ":";
+        if (!isNextKey && next > i + 1 && input[next] && /[{"\x5b\-0-9tfn]/.test(input[next])) {
+          output += input.slice(i + 1, next) + ",";
+          i = next - 1;
+        }
+      }
+      continue;
+    }
+    output += char;
+    if (char === '"') inString = true;
+    else if (char === "}" || char === "]") {
+      let next = i + 1;
+      while (next < input.length && /\s/.test(input[next])) next++;
+      if (next > i + 1 && input[next] && /[{"\x5b\-0-9tfn]/.test(input[next])) {
+        output += input.slice(i + 1, next) + ",";
+        i = next - 1;
+      }
+    }
+  }
+  return output;
+}
+
+/** Finds JSON in a model reply, tolerating code fences and surrounding prose. */
 export function parseModelJson(text: string): unknown {
   const trimmed = text.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -50,7 +93,12 @@ export function parseModelJson(text: string): unknown {
   const start = candidate.indexOf("{");
   const end = candidate.lastIndexOf("}");
   if (start === -1 || end <= start) throw new Error("The reply did not contain a JSON object");
-  return JSON.parse(candidate.slice(start, end + 1));
+  const json = candidate.slice(start, end + 1);
+  try { return JSON.parse(json); }
+  catch (originalError) {
+    try { return JSON.parse(addMissingJsonCommas(json)); }
+    catch { throw originalError; }
+  }
 }
 
 const UNTRUSTED =

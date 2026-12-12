@@ -18,6 +18,21 @@ test("parseModelJson handles plain JSON, code fences and surrounding prose", () 
   assert.throws(() => parseModelJson('{"a":'));
 });
 
+test("parseModelJson repairs missing commas between adjacent array and object values", () => {
+  const malformed = '{"items":[{"id":1}\n    {"id":2}],"labels":["first"\n    "second"]}';
+  assert.deepEqual(parseModelJson(malformed), {
+    items: [{ id: 1 }, { id: 2 }],
+    labels: ["first", "second"],
+  });
+});
+
+test("parseModelJson leaves ordinary string contents unchanged", () => {
+  assert.deepEqual(parseModelJson('{"message":"one two","items":[1,2]}'), {
+    message: "one two",
+    items: [1, 2],
+  });
+});
+
 test("clip collapses whitespace and shortens with an ellipsis", () => {
   assert.equal(clip("  a   b\n c ", 50), "a b c");
   assert.equal(clip("abcdefghij", 5), "abcd…");
