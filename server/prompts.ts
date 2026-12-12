@@ -64,7 +64,7 @@ function addMissingJsonCommas(input: string): string {
         let afterNext = next + 1;
         while (afterNext < input.length && /\s/.test(input[afterNext])) afterNext++;
         const isNextKey = input[next] === '"' && input[afterNext] === ":";
-        if (!isNextKey && next > i + 1 && input[next] && /[{"\[-0-9tfn]/.test(input[next])) {
+        if (!isNextKey && next > i + 1 && input[next] && /[{"\x5b\-0-9tfn]/.test(input[next])) {
           output += input.slice(i + 1, next) + ",";
           i = next - 1;
         }
@@ -76,7 +76,7 @@ function addMissingJsonCommas(input: string): string {
     else if (char === "}" || char === "]") {
       let next = i + 1;
       while (next < input.length && /\s/.test(input[next])) next++;
-      if (next > i + 1 && input[next] && /[{"\[-0-9tfn]/.test(input[next])) {
+      if (next > i + 1 && input[next] && /[{"\x5b\-0-9tfn]/.test(input[next])) {
         output += input.slice(i + 1, next) + ",";
         i = next - 1;
       }
