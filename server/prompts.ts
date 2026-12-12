@@ -43,9 +43,8 @@ function asTextList(v: unknown, label: string, min: number, max: number, maxLen:
 const alias = (v: unknown): string => String(v ?? "").trim().toUpperCase();
 
 /**
- * Model replies occasionally omit commas between adjacent JSON values. Repair that
- * narrow syntax error outside quoted strings, then keep JSON.parse and the domain
- * validators as the authority for whether the response is acceptable.
+ * Repair a missing comma between adjacent JSON values without changing quoted text.
+ * This is deliberately narrow: strict parsing and schema validation still follow.
  */
 function addMissingJsonCommas(input: string): string {
   let output = "";
@@ -53,19 +52,31 @@ function addMissingJsonCommas(input: string): string {
   let escaped = false;
   for (let i = 0; i < input.length; i++) {
     const char = input[i];
-    output += char;
     if (inString) {
+      output += char;
       if (escaped) escaped = false;
-      else if (char === "\\\\") escaped = true;
-      else if (char === '"') inString = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') {
+        inString = false;
+        let next = i + 1;
+        while (next < input.length && /\s/.test(input[next])) next++;
+        // A quote followed by a colon is an object key, not a completed value.
+        let afterNext = next + 1;
+        while (afterNext < input.length && /\s/.test(input[afterNext])) afterNext++;
+        const isNextKey = input[next] === '"' && input[afterNext] === ":";
+        if (!isNextKey && next > i + 1 && input[next] && /[{"\[-0-9tfn]/.test(input[next])) {
+          output += input.slice(i + 1, next) + ",";
+          i = next - 1;
+        }
+      }
       continue;
     }
-    if (char === '"') { inString = true; continue; }
-    if (char === "}" || char === "]" || char === '"') {
+    output += char;
+    if (char === '"') inString = true;
+    else if (char === "}" || char === "]") {
       let next = i + 1;
-      while (next < input.length && /\\s/.test(input[next])) next++;
-      const nextChar = input[next];
-      if (next > i + 1 && nextChar && /[\\{\\[\\"\\-0-9tfn]/.test(nextChar)) {
+      while (next < input.length && /\s/.test(input[next])) next++;
+      if (next > i + 1 && input[next] && /[{"\[-0-9tfn]/.test(input[next])) {
         output += input.slice(i + 1, next) + ",";
         i = next - 1;
       }
