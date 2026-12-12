@@ -88,7 +88,7 @@ function addMissingJsonCommas(input: string): string {
 /** Finds JSON in a model reply, tolerating code fences and surrounding prose. */
 export function parseModelJson(text: string): unknown {
   const trimmed = text.trim();
-  const fenced = trimmed.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenced ? fenced[1] : trimmed;
   const start = candidate.indexOf("{");
   const end = candidate.lastIndexOf("}");
