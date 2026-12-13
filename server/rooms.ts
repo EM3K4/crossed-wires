@@ -664,7 +664,7 @@ export async function ensureSimVotes(roomId: string, only?: string): Promise<voi
 
   // Keep each AI response small: ask for every simulated persona's vote on ONE
   // disagreement at a time, then persist that validated batch before continuing.
-  for (const [index, disagreement] of targets.entries()) {
+  for (const disagreement of targets) {
     const disagreementOptions = options
       .filter((o) => o.disagreement_id === disagreement.id)
       .map((o, j) => ({ alias: `D1.O${j + 1}`, id: o.id, label: o.label, decision: o.decision }));
