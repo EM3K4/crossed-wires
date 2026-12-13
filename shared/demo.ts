@@ -26,26 +26,9 @@ export const DEMO_SCENARIO: DemoScenario = {
   request:
     "Rebuild the onboarding flow in our project-management app so new customers reach their first real result faster. Right now many people drop off before they create their first project.",
   questions: [
-    {
-      text: "What does a successful onboarding rebuild look like, and how will we measure it?",
-      hint: "Name the number or signal you would check.",
-    },
-    {
-      text: "When does the first version need to be live, and what is driving that date?",
-      hint: "Be specific about the date and the reason.",
-    },
-    {
-      text: "What must be in the first release, and what can wait?",
-      hint: "List the must-haves and the nice-to-haves.",
-    },
-    {
-      text: "What is the biggest risk to this project, and who should own it?",
-      hint: "One risk and one owner.",
-    },
-    {
-      text: "What quality bar must we meet before launch?",
-      hint: "Think testing, polish and how we roll it out.",
-    },
+    { text: "What does success look like, and how will we measure it?", hint: "Name the outcome and one useful measure." },
+    { text: "When should the first version launch, and what must it include?", hint: "Give a target date and first-release essentials." },
+    { text: "What is the biggest risk, who owns it, and what quality bar must we meet?", hint: "Name one risk, its owner and minimum launch checks." },
   ],
   teammates: [
     {
@@ -59,10 +42,8 @@ export const DEMO_SCENARIO: DemoScenario = {
       },
       answers: [
         "Seven-day activation goes from 32% to 45%. Activation means a new account creates a project and invites a teammate.",
-        "End of January. We have a customer launch event on January 29 and marketing has already committed to it.",
-        "A guided checklist, sample project data and a two-email nudge sequence. Everything else can follow in a second release.",
-        "Missing the launch date. I would own that, and I need engineering to flag slips early.",
-        "Good enough to ship safely: smoke tests, a feature flag and a 10% rollout first. We can polish once we see real usage.",
+        "End of January. We have a customer launch event on January 29 and marketing has already committed to it. The first release needs a guided checklist.",
+        "Missing the launch date is my biggest risk, and I own it. Smoke tests, a feature flag and a 10% rollout are the minimum quality bar."
       ],
     },
     {
@@ -76,10 +57,8 @@ export const DEMO_SCENARIO: DemoScenario = {
       },
       answers: [
         "Time to first project under five minutes, and a 30% drop in setup-related support tickets.",
-        "Mid-March at the earliest. Sample project data needs a database migration and the signup service has to be refactored first.",
-        "The checklist only. Sample data and email nudges depend on the migration, so they should be a second release.",
-        "The legacy signup service. It has very little test coverage, and I would own that risk.",
-        "Full automated test coverage on the new flow, QA sign-off and a staged rollout. I will not launch without those.",
+        "Mid-March at the earliest. The checklist should come first; sample data and email nudges can wait.",
+        "The legacy signup service is the biggest risk, and I own it. QA sign-off and automated tests are required before launch."
       ],
     },
     {
@@ -93,18 +72,14 @@ export const DEMO_SCENARIO: DemoScenario = {
       },
       answers: [
         "New users rate their first-week experience at least 4 out of 5, and usability tests show people finishing setup without help.",
-        "Late February. I need two rounds of usability testing, and each round takes about two weeks including recruiting.",
-        "The redesigned welcome screens and the checklist. I would skip the email nudges, because they distract from fixing the product itself.",
-        "Shipping something confusing that we only discover after launch. Design owns it through the testing rounds.",
-        "It has to pass two rounds of usability testing with no critical confusion before launch. Visual polish matters less than clarity.",
+        "Late February. The first release needs redesigned welcome screens and a checklist; email nudges can wait.",
+        "Shipping a confusing flow is the biggest risk, and Design owns testing. Two usability rounds with no critical confusion are required."
       ],
     },
   ],
   sampleAnswers: [
-    "Most new customers finish setup in their first session. I would watch how many create their first project in week one.",
-    "Ideally around mid-February. Sales keeps asking for it, but there is no hard external deadline.",
-    "The checklist and clearer welcome screens. Sample data and emails can wait.",
-    "That we ship something half-tested. The product manager should own the plan.",
-    "Solid testing and a gradual rollout, with a quick way to switch it off.",
+    "Most new customers create their first project in their first session. I would track first-week project creation.",
+    "Ideally around mid-February. The checklist and clearer welcome screens should be in the first release.",
+    "The biggest risk is shipping something half-tested. The product manager should own the plan, with testing and a gradual rollout.",
   ],
 };

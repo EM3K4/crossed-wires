@@ -661,55 +661,61 @@ export async function ensureSimVotes(roomId: string, only?: string): Promise<voi
   await assertAiBudget(roomId);
 
   const personas = sims.map((s, i) => ({ alias: `P${i + 1}`, id: s.id, name: s.name, roleLabel: s.role_label, ...s.persona }));
-  const topics = targets.map((d, i) => {
-    const opts = options
-      .filter((o) => o.disagreement_id === d.id)
-      .map((o, j) => ({ alias: `D${i + 1}.O${j + 1}`, id: o.id, label: o.label, decision: o.decision }));
-    return { alias: `D${i + 1}`, id: d.id, d, opts };
-  });
 
-  const result = await callJson({
-    prompt: votesPrompt({
-      personas: personas.map((p) => ({
-        alias: p.alias,
-        name: p.name,
-        roleLabel: p.roleLabel,
-        priorities: p.priorities,
-        flexibility: p.flexibility,
-      })),
-      disagreements: topics.map((t) => ({
-        alias: t.alias,
-        topic: t.d.topic,
-        whyItMatters: t.d.why_it_matters,
-        positions: t.d.positions.map((p) => ({ names: p.participantIds.map(nameOf), stance: p.stance })),
-        options: t.opts.map((o) => ({ alias: o.alias, label: o.label, decision: o.decision })),
-      })),
-    }),
-    maxTokens: 1200,
-    parse: (raw) =>
-      parseVotes(raw, {
-        participantAliases: personas.map((p) => p.alias),
-        optionsByDisagreement: Object.fromEntries(topics.map((t) => [t.alias, t.opts.map((o) => o.alias)])),
-      }),
-  }).catch(async (err) => {
-    await recordRuns(roomId, "sim-votes", runsFromError(err));
-    throw err;
-  });
-  await recordRuns(roomId, "sim-votes", result.runs);
+  // Keep each AI response small: ask for every simulated persona's vote on ONE
+  // disagreement at a time, then persist that validated batch before continuing.
+  for (const [index, disagreement] of targets.entries()) {
+    const disagreementOptions = options
+      .filter((o) => o.disagreement_id === disagreement.id)
+      .map((o, j) => ({ alias: `D1.O${j + 1}`, id: o.id, label: o.label, decision: o.decision }));
 
-  await tx(async (db) => {
-    for (const v of result.value) {
-      const persona = personas.find((p) => p.alias === v.participantAlias)!;
-      const topic = topics.find((t) => t.alias === v.disagreementAlias)!;
-      const option = topic.opts.find((o) => o.alias === v.optionAlias)!;
-      await query(
-        `INSERT INTO votes (disagreement_id, participant_id, option_id) VALUES ($1, $2, $3)
-         ON CONFLICT (disagreement_id, participant_id) DO UPDATE SET option_id = EXCLUDED.option_id, voted_at = now()`,
-        [topic.id, persona.id, option.id],
-        db,
-      );
+    if (disagreementOptions.length < 2) {
+      throw new Error(`Cannot generate simulated votes: disagreement ${disagreement.id} has fewer than two options.`);
     }
-  });
+
+    const result = await callJson({
+      prompt: votesPrompt({
+        personas: personas.map((p) => ({
+          alias: p.alias,
+          name: p.name,
+          roleLabel: p.roleLabel,
+          priorities: p.priorities,
+          flexibility: p.flexibility,
+        })),
+        disagreements: [{
+          alias: "D1",
+          topic: disagreement.topic,
+          whyItMatters: disagreement.why_it_matters,
+          positions: disagreement.positions.map((p) => ({ names: p.participantIds.map(nameOf), stance: p.stance })),
+          options: disagreementOptions.map((o) => ({ alias: o.alias, label: o.label, decision: o.decision })),
+        }],
+      }),
+      maxTokens: 1200,
+      parse: (raw) =>
+        parseVotes(raw, {
+          participantAliases: personas.map((p) => p.alias),
+          optionsByDisagreement: { D1: disagreementOptions.map((o) => o.alias) },
+        }),
+    }).catch(async (err) => {
+      await recordRuns(roomId, "sim-votes", runsFromError(err));
+      throw err;
+    });
+    await recordRuns(roomId, "sim-votes", result.runs);
+
+    // Save this disagreement's complete, validated votes before requesting the next.
+    await tx(async (db) => {
+      for (const v of result.value) {
+        const persona = personas.find((p) => p.alias === v.participantAlias)!;
+        const option = disagreementOptions.find((o) => o.alias === v.optionAlias)!;
+        await query(
+          `INSERT INTO votes (disagreement_id, participant_id, option_id) VALUES ($1, $2, $3)
+           ON CONFLICT (disagreement_id, participant_id) DO UPDATE SET option_id = EXCLUDED.option_id, voted_at = now()`,
+          [disagreement.id, persona.id, option.id],
+          db,
+        );
+      }
+    });
+  }
 }
 
 export async function simVotesRoute(req: Request, ctx: Ctx): Promise<Response> {
@@ -856,7 +862,7 @@ export async function finalizeRoom(req: Request, ctx: Ctx): Promise<Response> {
         people,
       }),
       maxTokens: 2500,
-      parse: parseBrief,
+      parse: (raw) => parseBrief(raw, decisions.map((d) => d.alias)),
     }).catch(async (err) => {
       await recordRuns(room.id, "brief", runsFromError(err));
       throw err;

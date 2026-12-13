@@ -78,6 +78,13 @@ export async function callJson<T>(opts: CallOptions<T>): Promise<AiResult<T>> {
         system: opts.prompt.system,
         messages,
       });
+      console.info("AI Gateway response:", {
+  model: MODEL,
+  attempt: attempt + 1,
+  stopReason: res.stop_reason,
+  outputTokens: res.usage?.output_tokens ?? null,
+  maxTokens: opts.maxTokens,
+});
       text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
       runs.push({
         model: MODEL,

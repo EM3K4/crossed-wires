@@ -110,7 +110,7 @@ export function questionsPrompt(request: string): Prompt {
   return {
     system: `You are an experienced project facilitator. A team is about to start work on a request. Each teammate will answer your questions privately. Later, the answers are compared to find hidden disagreements.
 
-Write 5 questions that are specific to this request. Together they should cover: what success means and how it will be measured; timing and what drives it; scope (what must be included and what can wait); the biggest risk and who should own it; and the quality bar before the work counts as done. Adapt the wording to the request.
+Write exactly 3 short questions for this request. Cover: (1) what success means and how it will be measured; (2) the target timing and what must be included first; (3) the biggest risk, its owner, and the minimum quality bar before launch. Combine related points naturally. Adapt the wording to the request.
 
 Rules:
 - Each question is open-ended (never yes/no) and answerable in one to three sentences.
@@ -428,12 +428,29 @@ export interface BriefDraft {
   nextSteps: string[];
 }
 
-export function parseBrief(raw: unknown): BriefDraft {
+export function parseBrief(raw: unknown, expectedDecisionAliases: string[] = []): BriefDraft {
   const obj = asObject(raw, "reply");
-  const rationalesRaw = obj.rationales && typeof obj.rationales === "object" && !Array.isArray(obj.rationales) ? (obj.rationales as Record<string, unknown>) : {};
+  const rationalesRaw = asObject(obj.rationales, "rationales");
   const rationales: Record<string, string> = {};
+
   for (const [k, v] of Object.entries(rationalesRaw)) {
-    if (typeof v === "string" && v.trim()) rationales[alias(k)] = clip(v, 300);
+    const id = alias(k);
+
+    if (!expectedDecisionAliases.includes(id)) {
+      throw new Error(`Unexpected decision rationale: ${id}`);
+    }
+
+    if (rationales[id]) {
+      throw new Error(`Duplicate decision rationale: ${id}`);
+    }
+
+    rationales[id] = asText(v, `rationales.${id}`, 3, 300);
+  }
+
+  const missingRationales = expectedDecisionAliases.filter((id) => !rationales[id]);
+
+  if (missingRationales.length > 0) {
+    throw new Error(`Missing decision rationales for: ${missingRationales.join(", ")}`);
   }
   const risks = (Array.isArray(obj.risks) ? obj.risks : []).slice(0, 5).map((r, i) => {
     const risk = asObject(r, `risks[${i}]`);

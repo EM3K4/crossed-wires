@@ -8,6 +8,7 @@ import {
   parseModelJson,
   parseQuestions,
   parseVotes,
+  questionsPrompt,
 } from "../server/prompts.ts";
 
 test("parseModelJson handles plain JSON, code fences and surrounding prose", () => {
@@ -50,12 +51,16 @@ test("clip collapses whitespace and shortens with an ellipsis", () => {
 
 const goodQuestions = {
   title: "Onboarding rebuild",
-  questions: [1, 2, 3, 4, 5].map((n) => ({ text: `What is question number ${n} about this work?`, hint: "Be specific." })),
+  questions: [1, 2, 3].map((n) => ({ text: `What is question number ${n} about this work?`, hint: "Be specific." })),
 };
+
+test("questionsPrompt asks for three concise questions", () => {
+  assert.match(questionsPrompt("Plan a product launch").system, /exactly 3 short questions/);
+});
 
 test("parseQuestions accepts a valid reply and falls back for a missing title", () => {
   const ok = parseQuestions(goodQuestions, "fallback");
-  assert.equal(ok.questions.length, 5);
+  assert.equal(ok.questions.length, 3);
   assert.equal(ok.title, "Onboarding rebuild");
   const noTitle = parseQuestions({ questions: goodQuestions.questions }, "My fallback title");
   assert.equal(noTitle.title, "My fallback title");
@@ -63,6 +68,7 @@ test("parseQuestions accepts a valid reply and falls back for a missing title", 
 
 test("parseQuestions rejects too few or malformed questions", () => {
   assert.throws(() => parseQuestions({ questions: goodQuestions.questions.slice(0, 2) }, "x"));
+  assert.equal(parseQuestions({ questions: [...goodQuestions.questions, { text: "An extra question for this work?", hint: "No." }] }, "x").questions.length, 3);
   assert.throws(() => parseQuestions({ questions: "nope" }, "x"));
   assert.throws(() => parseQuestions({ questions: [{ text: "short" }, {}, {}, {}] }, "x"));
 });
@@ -165,19 +171,56 @@ test("parseBrief and assembleBrief keep the team's decisions from the database",
     objectives: ["Raise activation."],
     inScope: ["Checklist"],
     outOfScope: ["Email nudges"],
-    rationales: { d1: "It protects the launch date." },
+    rationales: {
+      d1: "It protects the launch date.",
+      d2: "It gives the team a clear quality standard.",
+    },
     risks: [{ risk: "Signup service is fragile.", mitigation: "Staged rollout." }],
     nextSteps: ["Confirm owners."],
-  });
+  }, ["D1", "D2"]);
   const brief = assembleBrief(draft, [
     { alias: "D1", topic: "Launch date", decision: "Phase it: checklist in January." },
     { alias: "D2", topic: "Quality bar", decision: "Staged rollout." },
   ]);
   assert.equal(brief.decisions[0].decision, "Phase it: checklist in January.");
   assert.equal(brief.decisions[0].rationale, "It protects the launch date.");
-  assert.equal(brief.decisions[1].rationale, "");
+  assert.equal(brief.decisions[1].rationale, "It gives the team a clear quality standard.");
 });
 
 test("parseBrief rejects replies missing required sections", () => {
   assert.throws(() => parseBrief({ title: "x y z", summary: "short" }));
+});
+test("parseBrief rejects missing decision rationales", () => {
+  const raw = {
+    title: "Onboarding rebuild brief",
+    summary: "The team will rebuild onboarding in two phases to protect the launch event.",
+    objectives: ["Raise activation."],
+    inScope: ["Checklist"],
+    rationales: { D1: "It protects the launch date." },
+    risks: [],
+    nextSteps: ["Confirm owners."],
+  };
+
+  assert.throws(() => parseBrief(raw, ["D1", "D2"]), /Missing decision rationales for: D2/);
+});
+
+test("parseBrief rejects blank and unexpected decision rationales", () => {
+  const base = {
+    title: "Onboarding rebuild brief",
+    summary: "The team will rebuild onboarding in two phases to protect the launch event.",
+    objectives: ["Raise activation."],
+    inScope: ["Checklist"],
+    risks: [],
+    nextSteps: ["Confirm owners."],
+  };
+
+  assert.throws(
+    () => parseBrief({ ...base, rationales: { D1: " " } }, ["D1"]),
+    /too short/,
+  );
+
+  assert.throws(
+    () => parseBrief({ ...base, rationales: { D1: "Valid rationale.", D9: "Unexpected rationale." } }, ["D1"]),
+    /Unexpected decision rationale/,
+  );
 });
