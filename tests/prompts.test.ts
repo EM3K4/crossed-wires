@@ -26,6 +26,16 @@ test("parseModelJson repairs missing commas between adjacent array and object va
   });
 });
 
+test("parseModelJson repairs missing commas between adjacent values without whitespace", () => {
+  assert.deepEqual(
+    parseModelJson('{"items":[{"id":1}{"id":2}],"labels":["first""second"]}'),
+    {
+      items: [{ id: 1 }, { id: 2 }],
+      labels: ["first", "second"],
+    },
+  );
+});
+
 test("parseModelJson leaves ordinary string contents unchanged", () => {
   assert.deepEqual(parseModelJson('{"message":"one two","items":[1,2]}'), {
     message: "one two",
