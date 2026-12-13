@@ -165,19 +165,56 @@ test("parseBrief and assembleBrief keep the team's decisions from the database",
     objectives: ["Raise activation."],
     inScope: ["Checklist"],
     outOfScope: ["Email nudges"],
-    rationales: { d1: "It protects the launch date." },
+    rationales: {
+      d1: "It protects the launch date.",
+      d2: "It gives the team a clear quality standard.",
+    },
     risks: [{ risk: "Signup service is fragile.", mitigation: "Staged rollout." }],
     nextSteps: ["Confirm owners."],
-  });
+  }, ["D1", "D2"]);
   const brief = assembleBrief(draft, [
     { alias: "D1", topic: "Launch date", decision: "Phase it: checklist in January." },
     { alias: "D2", topic: "Quality bar", decision: "Staged rollout." },
   ]);
   assert.equal(brief.decisions[0].decision, "Phase it: checklist in January.");
   assert.equal(brief.decisions[0].rationale, "It protects the launch date.");
-  assert.equal(brief.decisions[1].rationale, "");
+  assert.equal(brief.decisions[1].rationale, "It gives the team a clear quality standard.");
 });
 
 test("parseBrief rejects replies missing required sections", () => {
   assert.throws(() => parseBrief({ title: "x y z", summary: "short" }));
+});
+test("parseBrief rejects missing decision rationales", () => {
+  const raw = {
+    title: "Onboarding rebuild brief",
+    summary: "The team will rebuild onboarding in two phases to protect the launch event.",
+    objectives: ["Raise activation."],
+    inScope: ["Checklist"],
+    rationales: { D1: "It protects the launch date." },
+    risks: [],
+    nextSteps: ["Confirm owners."],
+  };
+
+  assert.throws(() => parseBrief(raw, ["D1", "D2"]), /Missing decision rationales for: D2/);
+});
+
+test("parseBrief rejects blank and unexpected decision rationales", () => {
+  const base = {
+    title: "Onboarding rebuild brief",
+    summary: "The team will rebuild onboarding in two phases to protect the launch event.",
+    objectives: ["Raise activation."],
+    inScope: ["Checklist"],
+    risks: [],
+    nextSteps: ["Confirm owners."],
+  };
+
+  assert.throws(
+    () => parseBrief({ ...base, rationales: { D1: " " } }, ["D1"]),
+    /too short/,
+  );
+
+  assert.throws(
+    () => parseBrief({ ...base, rationales: { D1: "Valid rationale.", D9: "Unexpected rationale." } }, ["D1"]),
+    /Unexpected decision rationale/,
+  );
 });

@@ -856,7 +856,7 @@ export async function finalizeRoom(req: Request, ctx: Ctx): Promise<Response> {
         people,
       }),
       maxTokens: 2500,
-      parse: parseBrief,
+      parse: (raw) => parseBrief(raw, decisions.map((d) => d.alias)),
     }).catch(async (err) => {
       await recordRuns(room.id, "brief", runsFromError(err));
       throw err;

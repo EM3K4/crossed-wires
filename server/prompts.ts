@@ -428,12 +428,29 @@ export interface BriefDraft {
   nextSteps: string[];
 }
 
-export function parseBrief(raw: unknown): BriefDraft {
+export function parseBrief(raw: unknown, expectedDecisionAliases: string[] = []): BriefDraft {
   const obj = asObject(raw, "reply");
-  const rationalesRaw = obj.rationales && typeof obj.rationales === "object" && !Array.isArray(obj.rationales) ? (obj.rationales as Record<string, unknown>) : {};
+  const rationalesRaw = asObject(obj.rationales, "rationales");
   const rationales: Record<string, string> = {};
+
   for (const [k, v] of Object.entries(rationalesRaw)) {
-    if (typeof v === "string" && v.trim()) rationales[alias(k)] = clip(v, 300);
+    const id = alias(k);
+
+    if (!expectedDecisionAliases.includes(id)) {
+      throw new Error(`Unexpected decision rationale: ${id}`);
+    }
+
+    if (rationales[id]) {
+      throw new Error(`Duplicate decision rationale: ${id}`);
+    }
+
+    rationales[id] = asText(v, `rationales.${id}`, 3, 300);
+  }
+
+  const missingRationales = expectedDecisionAliases.filter((id) => !rationales[id]);
+
+  if (missingRationales.length > 0) {
+    throw new Error(`Missing decision rationales for: ${missingRationales.join(", ")}`);
   }
   const risks = (Array.isArray(obj.risks) ? obj.risks : []).slice(0, 5).map((r, i) => {
     const risk = asObject(r, `risks[${i}]`);
