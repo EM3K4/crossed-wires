@@ -750,6 +750,22 @@ export async function castVote(req: Request, ctx: Ctx): Promise<Response> {
      ON CONFLICT (disagreement_id, participant_id) DO UPDATE SET option_id = EXCLUDED.option_id, voted_at = now()`,
     [disagreementId, viewer.id, optionId],
   );
+
+  // In the solo demo, the host is choosing the compromise the simulated team
+  // can live with. Mirror that choice for the simulated teammates locally:
+  // this adds no AI request or tokens and never affects real rooms/participants.
+  if (room.is_demo && viewer.is_host) {
+    await query(
+      `INSERT INTO votes (disagreement_id, participant_id, option_id)
+       SELECT $1, p.id, $2
+         FROM participants p
+        WHERE p.room_id = $3 AND p.is_simulated
+       ON CONFLICT (disagreement_id, participant_id)
+       DO UPDATE SET option_id = EXCLUDED.option_id, voted_at = now()`,
+      [disagreementId, optionId, room.id],
+    );
+  }
+
   return json(await stateFor(room.code, viewer.id));
 }
 
