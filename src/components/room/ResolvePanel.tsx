@@ -23,7 +23,7 @@ export default function ResolvePanel({ state, actions, busy }: PanelProps) {
         {total > 0 && (
           <div className="mt-1">
             <div className="h-2 overflow-hidden rounded-full bg-rule" aria-hidden="true">
-              <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${(settled / total) * 100}%` }} />
+              <div className="progress-fill h-full rounded-full bg-ink" style={{ width: `${(settled / total) * 100}%` }} />
             </div>
             <p className="mt-2 text-sm font-semibold" role="status" aria-live="polite">
               {settled} of {total} crossed wire{total === 1 ? "" : "s"} settled

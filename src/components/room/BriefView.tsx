@@ -40,7 +40,7 @@ export default function BriefView({ state }: { state: RoomState }) {
   };
 
   return (
-    <article className={`${cardClass} flex flex-col gap-6`} aria-labelledby="brief-title">
+    <article className={`brief-document ${cardClass} flex flex-col gap-6`} aria-labelledby="brief-title">
       <header className="flex flex-col gap-3">
         <p className="text-sm font-semibold uppercase tracking-wide text-wire-blue">Agreed work brief</p>
         <h2 id="brief-title" className="font-display text-3xl font-semibold leading-tight sm:text-4xl">

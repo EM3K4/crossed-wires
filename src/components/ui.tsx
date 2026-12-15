@@ -4,7 +4,7 @@ import { navigate } from "../lib/router.ts";
 export const inputClass =
   "w-full rounded-xl border border-rule bg-white px-4 py-3 text-base text-ink placeholder:text-ink-soft/70 focus:border-wire-blue";
 
-export const cardClass = "rounded-2xl border border-rule bg-white p-5 sm:p-6";
+export const cardClass = "ui-card rounded-2xl border border-rule bg-white p-5 sm:p-6";
 
 export function Spinner({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -18,8 +18,8 @@ export function Spinner({ className = "h-5 w-5" }: { className?: string }) {
 type Variant = "primary" | "secondary" | "ghost";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-ink/90",
-  secondary: "border border-ink text-ink hover:bg-ink hover:text-white",
+  primary: "bg-ink text-white shadow-sm hover:-translate-y-0.5 hover:bg-ink/90 hover:shadow-md",
+  secondary: "border border-rule bg-white text-ink hover:-translate-y-0.5 hover:border-ink-soft hover:bg-mist",
   ghost: "text-ink-soft hover:text-ink underline-offset-4 hover:underline px-2",
 };
 

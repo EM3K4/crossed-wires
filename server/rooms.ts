@@ -277,7 +277,7 @@ export async function createRoom(req: Request, ctx: Ctx): Promise<Response> {
   const visitor = await enforceCreationLimit(ctx.ip);
   await sweepExpiredRooms();
 
-  // Core feature #1: Netlify AI Gateway writes the questions for THIS request.
+  // Core feature #1: Gemini writes the questions for THIS request.
   let generated;
   try {
     generated = await callJson({
@@ -553,7 +553,7 @@ export async function revealRoom(req: Request, ctx: Ctx): Promise<Response> {
       }
     }
 
-    // Core feature #2: Netlify AI Gateway compares everyone's private answers.
+    // Core feature #2: Gemini compares everyone's private answers.
     const result = await callJson({
       prompt: analysisPrompt({
         request: room.request,
@@ -624,7 +624,7 @@ export async function revealRoom(req: Request, ctx: Ctx): Promise<Response> {
 // ------------------------------------------------------------------ simulated teammates' votes (demo rooms)
 
 /**
- * Asks Netlify AI Gateway how each SIMULATED teammate would vote, in character, on the
+ * Asks Gemini how each SIMULATED teammate would vote, in character, on the
  * resolution options. Real people's votes are never touched. Pass `only` to make the
  * simulated teammates re-vote on one disagreement (for example after a new proposal).
  */
@@ -845,7 +845,7 @@ export async function finalizeRoom(req: Request, ctx: Ctx): Promise<Response> {
       })),
     }));
 
-    // Core feature #4: Netlify AI Gateway writes the agreed work brief.
+    // Core feature #4: Gemini writes the agreed work brief.
     const result = await callJson({
       prompt: briefPrompt({
         request: room.request,
