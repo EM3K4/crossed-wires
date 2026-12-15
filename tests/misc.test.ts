@@ -9,7 +9,9 @@ import { matchRoute, normalizePath } from "../server/router.ts";
 
 test("demo scenario is internally consistent", () => {
   const n = DEMO_SCENARIO.questions.length;
-  assert.ok(n >= LIMITS.questionsMin && n <= LIMITS.questionsMax);
+  assert.equal(n, 3);
+  assert.equal(LIMITS.questionsMin, 3);
+  assert.equal(LIMITS.questionsMax, 3);
   assert.equal(DEMO_SCENARIO.sampleAnswers.length, n);
   assert.ok(DEMO_SCENARIO.teammates.length >= 2);
   const names = new Set<string>();

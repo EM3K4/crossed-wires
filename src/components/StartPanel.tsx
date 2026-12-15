@@ -53,8 +53,9 @@ function CreateRoomCard() {
   };
 
   return (
-    <form onSubmit={submit} className={`${cardClass} flex flex-col gap-4`}>
-      <div>
+    <form onSubmit={submit} className={`start-card create-room-card ${cardClass} flex flex-col gap-4`}>
+      <div className="start-card-heading">
+        <span className="start-number">01 <i /> HOST A ROOM</span>
         <h3 className="font-display text-2xl font-semibold">Start a room</h3>
         <p className="mt-1 text-ink-soft">
           Describe the work. We write the questions, then you invite your team with a link.
@@ -99,14 +100,14 @@ function CreateRoomCard() {
           placeholder="What is the team about to build, launch or decide?"
         />
         <span className="flex flex-wrap items-center justify-between gap-2 text-sm font-normal text-ink-soft">
-          <span>
-            Try an example:{" "}
+          <span className="example-prompts">
+            Quick start:{" "}
             {EXAMPLES.map((ex, i) => (
               <button
                 key={ex}
                 type="button"
                 onClick={() => setRequest(ex)}
-                className="mr-2 underline underline-offset-4 hover:text-ink"
+                className="example-chip mr-2 underline underline-offset-4 hover:text-ink"
               >
                 {i === 0 ? "referral program" : "docs migration"}
               </button>
@@ -119,7 +120,7 @@ function CreateRoomCard() {
       </label>
 
       <ErrorNote message={error} />
-      <Button type="submit" busy={busy} className="self-start">
+      <Button type="submit" busy={busy} className="create-room-cta self-start">
         {busy ? "Writing your questions…" : "Create room"}
       </Button>
       {busy && <p className="text-sm text-ink-soft">The AI is reading your request and writing questions. This takes a few seconds.</p>}
@@ -132,8 +133,9 @@ function DemoCard() {
   const { start, busy, error } = useDemoStarter();
 
   return (
-    <div className={`${cardClass} flex flex-col gap-4`}>
-      <div>
+    <div className={`start-card demo-room-card ${cardClass} flex flex-col gap-4`}>
+      <div className="start-card-heading">
+        <span className="start-number">02 <i /> STEP INTO A DEMO</span>
         <h3 className="font-display text-2xl font-semibold">Try the demo alone</h3>
         <p className="mt-1 text-ink-soft">
           No teammates needed. You play the host in a prepared scenario. Three simulated teammates have already
@@ -158,7 +160,7 @@ function DemoCard() {
         />
       </label>
       <ErrorNote message={error} />
-      <Button busy={busy} onClick={() => void start(name)} className="self-start">
+      <Button busy={busy} onClick={() => void start(name)} className="demo-cta self-start">
         Start the demo
       </Button>
     </div>

@@ -14,21 +14,21 @@ every point, the AI writes one **agreed work brief**.
 
 | Netlify product | What it does here |
 | --- | --- |
-| **Netlify AI Gateway** | Writes the questions for a request, compares everyone's answers and finds the disagreements, proposes resolution options, plays the *simulated* teammates' votes in demo rooms, and writes the final brief. Called from the Function with the official Anthropic SDK and no API key. |
+| **Netlify AI Gateway** | Writes the questions for a request, compares everyone's answers and finds the disagreements, proposes resolution options, plays the *simulated* teammates' votes in demo rooms, and writes the final brief. Called server-side with Google's official `@google/genai` SDK using Gateway credentials injected at runtime. No provider API key is required. |
 | **Netlify Database** | Stores rooms, participants, questions, answers, disagreements, options, votes, briefs and an AI-usage log. The blind-until-reveal rule, the voting rule and the "agreed" rule all depend on it. |
 | **Netlify Functions** | One function (`netlify/functions/api.ts`) serves the JSON API. |
 | **Netlify hosting** | Builds from GitHub, serves the React app, applies database migrations on deploy. |
 
 ## The flow
 
-1. **Create** a room: the host describes the work. AI Gateway writes 5 questions for it.
+1. **Create** a room: the host describes the work. Gemini writes exactly 3 questions for it.
 2. **Invite** teammates with a link (no accounts). Each person gets a private token.
 3. **Answer** privately. Drafts autosave. Submitting locks a person's answers.
-4. **Reveal** (host): needs at least two submitted people. AI Gateway groups the answers into
+4. **Reveal** (host): needs at least two submitted people. Gemini groups the answers into
    *alignments* and *disagreements* (who stands where, why it matters, 2 to 3 options each).
 5. **Resolve**: everyone votes on an option per disagreement, or proposes their own. A disagreement
    is **agreed only when every participant votes for the same option**.
-6. **Brief** (host): AI Gateway writes the brief. The decisions in it come from the database, never
+6. **Brief** (host): Gemini writes the brief. The decisions in it come from the database, never
    from the model. Copy it as Markdown or download it.
 
 ### Privacy: blind until reveal
@@ -50,7 +50,7 @@ the invite link in a private window to join the demo room as a real second perso
 ## Tech stack
 
 Vite, React, TypeScript, Tailwind CSS v4, Netlify Functions, Netlify Database (Postgres),
-Netlify AI Gateway via `@anthropic-ai/sdk`. No other services. No accounts system and no websockets
+Netlify AI Gateway via Google's `@google/genai` SDK. No accounts system and no websockets
 (the page polls every few seconds).
 
 ## Project structure
@@ -98,11 +98,13 @@ npx netlify database migrations apply # local migrations are not automatic
 npm run netlify:dev                   # http://localhost:8888
 ```
 
-AI Gateway only works after the site has had **one production deploy**, even locally.
-`npm run dev` alone runs only the front end (no API).
-
-Optional: set `CROSSED_WIRES_MODEL` (Netlify environment variable) to use a different model.
-The default is `claude-haiku-5-5`. Check the model list in the AI Gateway docs, because it changes.
+No provider API key or database connection string is required. Netlify injects AI Gateway
+credentials into Functions at runtime after the site has had at least one successful production
+deploy. For local development, link this checkout to the site and use Netlify Dev; Gateway access
+is available locally only after that first production deploy. `@netlify/database` supplies the
+managed database connection in Netlify environments; apply migrations to the local development
+database with the command above. `CROSSED_WIRES_MODEL` is optional if you want to select another
+model available through Netlify AI Gateway. `npm run dev` alone runs only the front end (no API).
 
 ## Checks
 
@@ -119,8 +121,11 @@ characters, requests up to 1,500. Rooms expire after 7 days and are deleted on t
 
 ## Deploy
 
-Push to GitHub. Netlify builds, applies the migration, and deploys. Netlify Database and AI Gateway
-need a credit-based plan (the free plan qualifies).
+Push to GitHub. Netlify builds, applies pending migrations, and deploys. The first successful
+production deployment activates AI Gateway for the site. No Gemini or Anthropic API key and no
+manually configured database connection are required; Netlify provides Gateway credentials and
+the managed database connection to Functions at runtime. `CROSSED_WIRES_MODEL` may be set as an
+optional runtime environment variable.
 
 ## Roadmap
 

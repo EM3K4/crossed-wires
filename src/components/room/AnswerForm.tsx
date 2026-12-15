@@ -69,7 +69,7 @@ export default function AnswerForm({ state, actions, busy }: PanelProps) {
       </div>
 
       {questions.map((q, i) => (
-        <div key={q.id} className={cardClass}>
+        <div key={q.id} className={`answer-card ${cardClass}`}>
           <label htmlFor={`q-${q.id}`} className="block font-display text-xl font-semibold leading-snug">
             <span className="mr-2 text-wire-blue">{i + 1}.</span>
             {q.text}

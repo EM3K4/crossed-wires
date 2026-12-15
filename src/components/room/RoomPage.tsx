@@ -108,7 +108,7 @@ export default function RoomPage({ code }: { code: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-8 py-8 sm:py-12">
+    <div className="fade-up flex flex-col gap-8 py-8 sm:py-12">
       <RoomHeader state={state} />
       <ErrorNote message={error} />
       {body}

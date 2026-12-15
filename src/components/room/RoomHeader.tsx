@@ -20,27 +20,28 @@ function phaseIndex(status: RoomState["room"]["status"]): number {
 export default function RoomHeader({ state }: { state: RoomState }) {
   const current = phaseIndex(state.room.status);
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone="ink">Room {state.room.code}</Badge>
+    <div className="room-overview flex flex-col gap-5">
+      <div className="room-meta flex flex-wrap items-center gap-2">
+        <span className="room-code"><Badge tone="ink">Room {state.room.code}</Badge></span>
         {state.room.isDemo && <Badge tone="blue">Demo room</Badge>}
+        <span className="room-phase-chip">PHASE 0{current + 1} <i /> 04</span>
       </div>
-      <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+      <h1 className="room-title font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
         {state.room.title}
       </h1>
-      <p className="max-w-3xl text-lg leading-relaxed text-ink-soft">{state.room.request}</p>
+      <p className="room-request max-w-3xl text-lg leading-relaxed">{state.room.request}</p>
 
-      <ol className="grid grid-cols-4 gap-2" aria-label="Progress">
+      <ol className="room-progress grid grid-cols-4 gap-2" aria-label="Progress">
         {PHASES.map((label, i) => {
           const done = i < current;
           const active = i === current;
           return (
             <li key={label} aria-current={active ? "step" : undefined} className="flex flex-col gap-2">
               <span
-                className={`h-1.5 rounded-full ${done ? "bg-ink" : active ? "bg-wire-blue" : "bg-rule"}`}
+                className={`phase-track h-1.5 rounded-full ${done ? "phase-done" : active ? "phase-active" : "phase-pending"}`}
                 aria-hidden="true"
               />
-              <span className={`text-sm ${active ? "font-semibold text-ink" : "text-ink-soft"}`}>{label}</span>
+              <span className={`phase-label text-sm ${active ? "font-semibold text-ink" : "text-ink-soft"}`}>{label}</span>
             </li>
           );
         })}

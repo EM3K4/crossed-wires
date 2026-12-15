@@ -1,14 +1,12 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI } from "@google/genai";
 import { LIMITS } from "../shared/limits.ts";
 import { query } from "./db.ts";
 import { ApiError } from "./http.ts";
 import { parseModelJson, type Prompt } from "./prompts.ts";
 
-// All AI work goes through Netlify AI Gateway. Netlify injects ANTHROPIC_API_KEY and
-// ANTHROPIC_BASE_URL into Functions, so the official SDK works with no configuration.
-// The browser never calls the AI. Only this server code does.
+// The browser never calls the AI. Netlify injects Gateway credentials at runtime.
 
-export const MODEL = process.env.CROSSED_WIRES_MODEL || "claude-haiku-5-5";
+export const MODEL = process.env.CROSSED_WIRES_MODEL || "gemini-3.8-flash";
 
 export interface AiRun {
   model: string;
@@ -23,30 +21,19 @@ export interface AiResult<T> {
   runs: AiRun[];
 }
 
-function gatewayActive(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_BASE_URL);
-}
-
-function client(): Anthropic {
-  if (!gatewayActive()) {
-    throw new ApiError(
-      503,
-      "The AI service isn't active yet. Netlify AI Gateway turns on after the site's first production deploy, on a credit-based plan.",
-      "ai_unavailable",
-    );
-  }
-  return new Anthropic({ timeout: 28_000, maxRetries: 0 });
+function client(): GoogleGenAI {
+  return new GoogleGenAI({ httpOptions: { timeout: 28_000 } });
 }
 
 function toApiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;
   const status = typeof err === "object" && err !== null && "status" in err ? Number((err as { status: unknown }).status) : 0;
-  console.error("AI Gateway call failed:", err);
+  // Never log provider error objects: they may contain request details or credentials.
   if (status === 401 || status === 403) {
-    return new ApiError(503, "The AI service rejected the request. Check that AI Gateway is enabled for this Netlify team.", "ai_unavailable");
+    return new ApiError(503, "The AI service rejected its credentials or request. Check the server-side Gemini API configuration.", "ai_unavailable");
   }
   if (status === 429) {
-    return new ApiError(429, "The AI service is busy or out of credits right now. Please wait a minute and try again.", "ai_rate_limited");
+    return new ApiError(429, "The AI service is busy or its free-tier quota is temporarily exhausted. Please try again later.", "ai_rate_limited");
   }
   return new ApiError(502, "The AI service didn't respond. Please try again.", "ai_failed");
 }
@@ -72,19 +59,21 @@ export async function callJson<T>(opts: CallOptions<T>): Promise<AiResult<T>> {
     const t0 = Date.now();
     let text = "";
     try {
-      const res = await ai.messages.create({
+      const res = await ai.models.generateContent({
         model: MODEL,
-        max_tokens: opts.maxTokens,
-        system: opts.prompt.system,
-        messages,
+        contents: messages.map(({ role, content }) => ({ role: role === "assistant" ? "model" : "user", parts: [{ text: content }] })),
+        config: {
+          systemInstruction: opts.prompt.system,
+          maxOutputTokens: opts.maxTokens,
+        },
       });
-      text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+      text = res.text ?? "";
       runs.push({
         model: MODEL,
         ok: true,
         latencyMs: Date.now() - t0,
-        inputTokens: res.usage?.input_tokens ?? null,
-        outputTokens: res.usage?.output_tokens ?? null,
+        inputTokens: res.usageMetadata?.promptTokenCount ?? null,
+        outputTokens: res.usageMetadata?.candidatesTokenCount ?? null,
       });
     } catch (err) {
       runs.push({ model: MODEL, ok: false, latencyMs: Date.now() - t0, inputTokens: null, outputTokens: null });

@@ -110,7 +110,7 @@ export function questionsPrompt(request: string): Prompt {
   return {
     system: `You are an experienced project facilitator. A team is about to start work on a request. Each teammate will answer your questions privately. Later, the answers are compared to find hidden disagreements.
 
-Write 5 questions that are specific to this request. Together they should cover: what success means and how it will be measured; timing and what drives it; scope (what must be included and what can wait); the biggest risk and who should own it; and the quality bar before the work counts as done. Adapt the wording to the request.
+Write exactly 3 questions that are specific to this request. Together they should cover: (1) the outcome that defines success, how it will be measured, and the quality bar for completion; (2) when the work should ship, what drives that timing, and what belongs in the first release versus later; and (3) the biggest risk, who should own it, and how it should be managed. Combine related details naturally rather than making compound, hard-to-answer lists. Adapt the wording to the request.
 
 Rules:
 - Each question is open-ended (never yes/no) and answerable in one to three sentences.

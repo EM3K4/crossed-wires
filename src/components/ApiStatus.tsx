@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 type Health = {
   ok: boolean;
   time: string;
-  runtime: { aiGateway: boolean; database: boolean };
+  runtime: { gemini: boolean; database: boolean };
 };
 
 type Status =
@@ -63,32 +63,32 @@ export default function ApiStatus() {
   }, [check]);
 
   let functionsRow: { tone: Tone; text: string };
-  let gatewayRow: { tone: Tone; text: string };
+  let geminiRow: { tone: Tone; text: string };
   let databaseRow: { tone: Tone; text: string };
 
   if (status.state === "online") {
     functionsRow = { tone: "ok", text: `Responding in ${status.ms} ms` };
-    gatewayRow = status.health.runtime.aiGateway
+    geminiRow = status.health.runtime.gemini
       ? { tone: "ok", text: "Credentials detected" }
-      : { tone: "warn", text: "Not detected yet. Needs one production deploy." };
+      : { tone: "warn", text: "Gateway credentials not detected. Check AI Gateway availability." };
     databaseRow = status.health.runtime.database
       ? { tone: "ok", text: "Connection setting detected" }
       : { tone: "warn", text: "Not detected. Check that the migration deployed." };
   } else if (status.state === "offline") {
     functionsRow = { tone: "bad", text: status.reason };
-    gatewayRow = { tone: "idle", text: "Unknown" };
+    geminiRow = { tone: "idle", text: "Unknown" };
     databaseRow = { tone: "idle", text: "Unknown" };
   } else {
     functionsRow = { tone: "idle", text: "Checking..." };
-    gatewayRow = { tone: "idle", text: "Checking..." };
+    geminiRow = { tone: "idle", text: "Checking..." };
     databaseRow = { tone: "idle", text: "Checking..." };
   }
 
   return (
-    <div className="rounded-2xl border border-rule bg-white p-5 sm:p-6">
+    <div>
       <ul className="divide-y divide-rule" role="status" aria-live="polite">
         <Row label="Netlify Functions" {...functionsRow} />
-        <Row label="AI Gateway" {...gatewayRow} />
+        <Row label="Gemini API" {...geminiRow} />
         <Row label="Netlify Database" {...databaseRow} />
       </ul>
       <button

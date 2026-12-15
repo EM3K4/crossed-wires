@@ -27,57 +27,84 @@ export default function Landing() {
 
   return (
     <>
-      <section className="grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-            Find out where your team disagrees before the work starts.
-          </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
-            Everyone answers the same questions in private. Crossed Wires shows where the answers don't match, then
-            helps you settle on one agreed work brief.
-          </p>
-          <div className="mt-8 flex flex-col items-start gap-3">
-            <div className="flex flex-wrap gap-3">
-              <Button busy={demo.busy} onClick={() => void demo.start("")} className="text-lg">
-                Try the demo
+      <section className="hero-stage">
+        <div className="hero-layout">
+          <div className="hero-copy-column">
+            <p className="eyebrow">A decision workspace for teams</p>
+            <h1 className="hero-title font-display font-semibold">
+              Get on the same page <span>before</span> the work begins.
+            </h1>
+            <p className="hero-copy leading-relaxed">
+              Surface the assumptions hiding between people. Then turn the hard conversations into a plan everyone can move on.
+            </p>
+            <div className="hero-actions">
+              <Button busy={demo.busy} onClick={() => void demo.start("")} className="hero-primary">
+                Explore the demo <span aria-hidden="true">↗</span>
               </Button>
-              <a
-                href="#start"
-                className="inline-flex items-center rounded-xl border border-ink px-5 py-3 text-lg font-semibold transition-colors hover:bg-ink hover:text-white"
-              >
-                Start a room
-              </a>
+              <a href="#start" className="hero-secondary">Create your room <span aria-hidden="true">↓</span></a>
             </div>
-            <p className="text-sm text-ink-soft">The demo needs no sign-up and no teammates.</p>
+            <div className="hero-assurance">
+              <span className="assurance-mark" aria-hidden="true">✓</span>
+              <p>Private answers. Clear decisions. One shared brief.</p>
+            </div>
             <ErrorNote message={demo.error} />
           </div>
+          <div className="hero-artboard">
+            <div className="artboard-topline">
+              <div><span className="live-dot" /> ALIGNMENT MAP <span className="artboard-divider">/</span> PREVIEW</div>
+              <span className="artboard-index">CW—001</span>
+            </div>
+            <div className="artboard-title-row">
+              <div>
+                <p className="artboard-label">TEAM SIGNALS</p>
+                <h2>One goal.<br />Different assumptions.</h2>
+              </div>
+              <span className="artboard-cross" aria-hidden="true">×</span>
+            </div>
+            <div className="hero-visual"><HeroWires /></div>
+            <div className="artboard-bottom">
+              <div><span className="signal-dot signal-blue" /><span><b>2</b><small>perspectives</small></span></div>
+              <div><span className="signal-dot signal-red" /><span><b>1</b><small>shared direction</small></span></div>
+              <span className="artboard-footnote">CLARITY, BUILT TOGETHER</span>
+            </div>
+          </div>
         </div>
-        <HeroWires />
+        <div className="hero-index" aria-hidden="true"><span>01</span> / ALIGNMENT</div>
       </section>
 
-      <section id="start" aria-labelledby="start-heading" className="scroll-mt-6 border-t border-rule py-14">
-        <h2 id="start-heading" className="font-display text-3xl font-semibold tracking-tight">
-          Get started
-        </h2>
-        <div className="mt-8">
+      <div className="value-rail" aria-label="Product principles">
+        <span>BUILT FOR BETTER DECISIONS</span><i />
+        <span>PRIVATE BY DESIGN</span><i />
+        <span>AGREEMENT YOU CAN ACT ON</span><i />
+        <span>NO ACCOUNTS NEEDED</span>
+      </div>
+
+      <section id="start" aria-labelledby="start-heading" className="start-section scroll-mt-6">
+        <div className="section-intro">
+          <div><p className="section-kicker">Make space for alignment</p>
+            <h2 id="start-heading" className="section-heading mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              Start with the work<br className="hidden sm:block" /> you need to do.
+            </h2>
+          </div>
+          <p className="section-intro-copy">Bring the team in early. Crossed Wires gives everyone a private moment to think, then helps the group find its way forward.</p>
+        </div>
+        <div className="mt-9">
           <StartPanel />
         </div>
       </section>
 
-      <section aria-labelledby="how-heading" className="border-t border-rule py-14">
-        <h2 id="how-heading" className="font-display text-3xl font-semibold tracking-tight">
-          How it works
-        </h2>
-        <ol className="mt-10 grid gap-10 md:grid-cols-4 md:gap-8">
-          {steps.map((step) => (
-            <li
-              key={step.title}
-              className="relative border-l-2 border-rule pl-6 md:border-l-0 md:border-t-2 md:pl-0 md:pt-6"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute -left-[9px] top-0 h-4 w-4 rounded-full border-2 border-ink bg-paper md:-top-[9px] md:left-0"
-              />
+      <section id="how-it-works" aria-labelledby="how-heading" className="process-section">
+        <div className="process-heading">
+          <div><p className="section-kicker">A simple, thoughtful process</p>
+            <h2 id="how-heading" className="section-heading mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">From crossed wires<br className="hidden sm:block" /> to clear direction.</h2>
+          </div>
+          <span className="process-stamp">FOUR STEPS<br /><b>ONE SHARED PLAN</b></span>
+        </div>
+        <ol className="steps-grid mt-10 grid gap-4 md:grid-cols-4">
+          {steps.map((step, i) => (
+            <li key={step.title} className={`process-card process-card-${i + 1}`}>
+              <span className="step-number">0{i + 1}</span>
+              <span className="step-wire" aria-hidden="true" />
               <h3 className="font-display text-xl font-semibold">{step.title}</h3>
               <p className="mt-2 leading-relaxed text-ink-soft">{step.body}</p>
             </li>
@@ -87,19 +114,20 @@ export default function Landing() {
 
       <section
         aria-labelledby="platform-heading"
-        className="grid gap-8 border-t border-rule py-14 lg:grid-cols-2 lg:gap-16"
+        className="platform-section grid gap-8 lg:grid-cols-2 lg:gap-16"
       >
         <div>
-          <h2 id="platform-heading" className="font-display text-3xl font-semibold tracking-tight">
+          <p className="section-kicker">Live system status</p>
+          <h2 id="platform-heading" className="section-heading mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
             Built on Netlify
           </h2>
           <p className="mt-3 max-w-md leading-relaxed text-ink-soft">
-            Netlify Functions run the API. Netlify Database stores rooms, answers, votes and briefs. Netlify AI Gateway
-            writes the questions, compares the answers and drafts the brief. This panel checks that each is reachable
+            Netlify Functions run the API. Netlify Database stores rooms, answers, votes and briefs. Gemini Developer API
+            writes the questions, compares the answers and drafts the brief. This panel checks that each is configured
             right now.
           </p>
         </div>
-        <ApiStatus />
+        <div className="platform-panel"><ApiStatus /></div>
       </section>
     </>
   );

@@ -42,7 +42,7 @@ export default function DisagreementCard({
 
   return (
     <article
-      className={`rounded-2xl border-2 bg-white p-5 sm:p-6 ${agreed ? "border-ink" : "border-wire-red/50"}`}
+      className={`disagreement-card rounded-2xl border-2 bg-white p-5 sm:p-6 ${agreed ? "border-ink" : "border-wire-red/50"}`}
       aria-labelledby={`dis-${d.id}`}
     >
       <header className="flex flex-col gap-2">
@@ -96,7 +96,7 @@ export default function DisagreementCard({
                   aria-pressed={selected}
                   disabled={locked || busy !== null}
                   onClick={() => void actions.vote(d.id, o.id)}
-                  className={`flex w-full gap-3 rounded-xl border-2 p-4 text-left transition-colors disabled:cursor-not-allowed ${
+                  className={`resolution-option flex w-full gap-3 rounded-xl border-2 p-4 text-left transition-colors disabled:cursor-not-allowed ${
                     chosen
                       ? "border-ink bg-ink/5"
                       : selected

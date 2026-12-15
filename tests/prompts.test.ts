@@ -50,15 +50,20 @@ test("clip collapses whitespace and shortens with an ellipsis", () => {
 
 const goodQuestions = {
   title: "Onboarding rebuild",
-  questions: [1, 2, 3, 4, 5].map((n) => ({ text: `What is question number ${n} about this work?`, hint: "Be specific." })),
+  questions: [1, 2, 3].map((n) => ({ text: `What is question number ${n} about this work?`, hint: "Be specific." })),
 };
 
 test("parseQuestions accepts a valid reply and falls back for a missing title", () => {
   const ok = parseQuestions(goodQuestions, "fallback");
-  assert.equal(ok.questions.length, 5);
+  assert.equal(ok.questions.length, 3);
   assert.equal(ok.title, "Onboarding rebuild");
   const noTitle = parseQuestions({ questions: goodQuestions.questions }, "My fallback title");
   assert.equal(noTitle.title, "My fallback title");
+});
+
+test("parseQuestions caps overlong replies at exactly three questions", () => {
+  const tooMany = [1, 2, 3, 4, 5].map((n) => ({ text: `What is question number ${n} about this work?`, hint: "Be specific." }));
+  assert.equal(parseQuestions({ questions: tooMany }, "fallback").questions.length, 3);
 });
 
 test("parseQuestions rejects too few or malformed questions", () => {
