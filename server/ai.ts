@@ -22,7 +22,7 @@ export interface AiResult<T> {
 }
 
 function client(): GoogleGenAI {
-  return new GoogleGenAI({ httpOptions: { timeout: 28_000 } });
+  return new GoogleGenAI({ httpOptions: { timeout: 13_000 } });
 }
 
 function toApiError(err: unknown): ApiError {
@@ -30,7 +30,7 @@ function toApiError(err: unknown): ApiError {
   const status = typeof err === "object" && err !== null && "status" in err ? Number((err as { status: unknown }).status) : 0;
   // Never log provider error objects: they may contain request details or credentials.
   if (status === 401 || status === 403) {
-    return new ApiError(503, "The AI service rejected its credentials or request. Check the server-side Gemini API configuration.", "ai_unavailable");
+    return new ApiError(503, "The AI service rejected its Gateway credentials or request. Please try again later.", "ai_unavailable");
   }
   if (status === 429) {
     return new ApiError(429, "The AI service is busy or its free-tier quota is temporarily exhausted. Please try again later.", "ai_rate_limited");
@@ -42,6 +42,7 @@ interface CallOptions<T> {
   prompt: Prompt;
   maxTokens: number;
   parse: (raw: unknown) => T;
+  responseSchema: Record<string, unknown>;
 }
 
 /**
@@ -58,6 +59,7 @@ export async function callJson<T>(opts: CallOptions<T>): Promise<AiResult<T>> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const t0 = Date.now();
     let text = "";
+    let responseDetails = { candidateCount: 0, finishReason: "unknown", blockReason: "none" };
     try {
       const res = await ai.models.generateContent({
         model: MODEL,
@@ -65,9 +67,16 @@ export async function callJson<T>(opts: CallOptions<T>): Promise<AiResult<T>> {
         config: {
           systemInstruction: opts.prompt.system,
           maxOutputTokens: opts.maxTokens,
+          responseMimeType: "application/json",
+          ...(attempt === 1 ? { responseJsonSchema: opts.responseSchema } : {}),
         },
       });
       text = res.text ?? "";
+      responseDetails = {
+        candidateCount: res.candidates?.length ?? 0,
+        finishReason: res.candidates?.[0]?.finishReason ?? "unknown",
+        blockReason: res.promptFeedback?.blockReason ?? "none",
+      };
       runs.push({
         model: MODEL,
         ok: true,
@@ -80,14 +89,30 @@ export async function callJson<T>(opts: CallOptions<T>): Promise<AiResult<T>> {
       throw Object.assign(toApiError(err), { runs });
     }
 
+    let validationKind = "application_schema";
     try {
       return { value: opts.parse(parseModelJson(text)), runs };
     } catch (err) {
-      lastProblem = err instanceof Error ? err.message : String(err);
-      console.warn(`AI reply failed validation (attempt ${attempt + 1}): ${lastProblem}`);
+      const message = err instanceof Error ? err.message : "";
+      if (message === "The reply was not valid JSON") {
+        validationKind = "invalid_json";
+        lastProblem = "The reply was not valid JSON.";
+      } else if (message === "The reply did not contain a JSON object") {
+        validationKind = "non_object_json";
+        lastProblem = "The reply must be one JSON object.";
+      } else {
+        lastProblem = "The JSON object did not match the required response shape.";
+      }
+      console.warn("AI reply failed validation", {
+        attempt: attempt + 1,
+        model: MODEL,
+        validation: validationKind,
+        responseChars: text.length,
+        ...responseDetails,
+      });
       runs[runs.length - 1].ok = false;
-      // Only retry if there is comfortably enough time left inside the 60s function limit.
-      if (attempt === 1 || Date.now() - startedAt > 28_000) break;
+      // Keep two bounded requests inside the function's approximately 30s execution window.
+      if (attempt === 1 || Date.now() - startedAt > 25_000) break;
       if (text.trim()) messages.push({ role: "assistant", content: text });
       messages.push({
         role: "user",
