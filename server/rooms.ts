@@ -15,6 +15,7 @@ import {
   parseQuestions,
   parseVotes,
   questionsPrompt,
+  responseSchemas,
   votesPrompt,
 } from "./prompts.ts";
 import { buildRoomState, type RoomData } from "./state.ts";
@@ -284,6 +285,7 @@ export async function createRoom(req: Request, ctx: Ctx): Promise<Response> {
       prompt: questionsPrompt(request),
       maxTokens: 1000,
       parse: (raw) => parseQuestions(raw, request),
+      responseSchema: responseSchemas.questions,
     });
   } catch (err) {
     await recordRuns(null, "questions", runsFromError(err));
@@ -562,6 +564,7 @@ export async function revealRoom(req: Request, ctx: Ctx): Promise<Response> {
         answers,
       }),
       maxTokens: 3000,
+      responseSchema: responseSchemas.analysis,
       parse: (raw) =>
         parseAnalysis(raw, {
           questionAliases: qAliases.map((q) => q.alias),
@@ -686,6 +689,7 @@ export async function ensureSimVotes(roomId: string, only?: string): Promise<voi
       })),
     }),
     maxTokens: 1200,
+    responseSchema: responseSchemas.votes,
     parse: (raw) =>
       parseVotes(raw, {
         participantAliases: personas.map((p) => p.alias),
@@ -857,6 +861,7 @@ export async function finalizeRoom(req: Request, ctx: Ctx): Promise<Response> {
       }),
       maxTokens: 2500,
       parse: parseBrief,
+      responseSchema: responseSchemas.brief,
     }).catch(async (err) => {
       await recordRuns(room.id, "brief", runsFromError(err));
       throw err;

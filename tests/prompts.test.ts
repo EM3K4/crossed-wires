@@ -10,33 +10,26 @@ import {
   parseVotes,
 } from "../server/prompts.ts";
 
-test("parseModelJson handles plain JSON, code fences and surrounding prose", () => {
-  assert.deepEqual(parseModelJson('{"a":1}'), { a: 1 });
-  assert.deepEqual(parseModelJson('```json\n{"a":1}\n```'), { a: 1 });
-  assert.deepEqual(parseModelJson('Sure! Here you go:\n{"a":{"b":2}}\nHope that helps.'), { a: { b: 2 } });
-  assert.throws(() => parseModelJson("no json here"));
-  assert.throws(() => parseModelJson('{"a":'));
+test("parseModelJson accepts complete JSON objects with whitespace or JSON code fences", () => {
+  assert.deepEqual(parseModelJson('  \n {"a":1} \t'), { a: 1 });
+  assert.deepEqual(parseModelJson('```json\n{"a":{"b":2}}\n```'), { a: { b: 2 } });
+  assert.deepEqual(parseModelJson('```\n{"a":1}\n```'), { a: 1 });
 });
 
-test("parseModelJson repairs missing commas between adjacent array and object values", () => {
-  const malformed = '{"items":[{"id":1}\n    {"id":2}],"labels":["first"\n    "second"]}';
-  assert.deepEqual(parseModelJson(malformed), {
-    items: [{ id: 1 }, { id: 2 }],
-    labels: ["first", "second"],
-  });
+test("parseModelJson rejects malformed, incomplete, or wrapped JSON", () => {
+  assert.throws(() => parseModelJson("no json here"), /valid JSON/);
+  assert.throws(() => parseModelJson('{"a":'), /valid JSON/);
+  assert.throws(() => parseModelJson('{"items":[{"id":1}{"id":2}]}'), /valid JSON/);
+  assert.throws(() => parseModelJson('Sure!\n{"a":1}'), /valid JSON/);
+  assert.throws(() => parseModelJson('{"a":1}\nextra'), /valid JSON/);
 });
 
-test("parseModelJson repairs missing commas between adjacent values without whitespace", () => {
-  assert.deepEqual(
-    parseModelJson('{"items":[{"id":1}{"id":2}],"labels":["first""second"]}'),
-    {
-      items: [{ id: 1 }, { id: 2 }],
-      labels: ["first", "second"],
-    },
-  );
+test("parseModelJson rejects valid JSON values that are not response objects", () => {
+  assert.throws(() => parseModelJson('[{"a":1}]'), /JSON object/);
+  assert.throws(() => parseModelJson('null'), /JSON object/);
 });
 
-test("parseModelJson leaves ordinary string contents unchanged", () => {
+test("parseModelJson preserves ordinary string contents", () => {
   assert.deepEqual(parseModelJson('{"message":"one two","items":[1,2]}'), {
     message: "one two",
     items: [1, 2],
@@ -70,6 +63,11 @@ test("parseQuestions rejects too few or malformed questions", () => {
   assert.throws(() => parseQuestions({ questions: goodQuestions.questions.slice(0, 2) }, "x"));
   assert.throws(() => parseQuestions({ questions: "nope" }, "x"));
   assert.throws(() => parseQuestions({ questions: [{ text: "short" }, {}, {}, {}] }, "x"));
+});
+
+test("response shape validation rejects structurally invalid JSON objects", () => {
+  const parsed = parseModelJson('{"questions":[{"text":"A sufficiently long question?","hint":"Useful detail"}]}');
+  assert.throws(() => parseQuestions(parsed, "fallback"), /at least 3/);
 });
 
 const ctx = { questionAliases: ["Q1", "Q2", "Q3"], participantAliases: ["P1", "P2", "P3"] };
